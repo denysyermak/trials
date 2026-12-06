@@ -232,18 +232,29 @@ if CTA:
 
 
 def contact_strip(d='contact', dur_=5.0):
-    sb = lambda s: ImageFont.truetype(I + 'InterDisplay-SemiBold.otf', s)
+    # cfg "strip_plate": true (Denys 12/05/2026, IMG_6528/6529: white text was lost on his white T-shirt):
+    # black rounded plate behind the strip and bolder weights. Default stays transparent.
+    plate = cfg.get('strip_plate', False)
+    sb = lambda s: ImageFont.truetype(I + ('InterDisplay-Bold.otf' if plate else 'InterDisplay-SemiBold.otf'), s)
     aa, p = 'WhatsApp / Telegram / SMS  ', '+1 (754) 286-8238'
-    fs, fn = sb(27), sb(36)
+    fs, fn = (sb(28), sb(38)) if plate else (sb(27), sb(36))
     m = ImageDraw.Draw(Image.new('L', (1, 1)))
     x = 540 - (m.textlength(aa, font=fs) + m.textlength(p, font=fn)) / 2
     items = [((x, 1385), aa, fs, 'ls'), ((x + m.textlength(aa, font=fs), 1385), p, fn, 'ls'),
-             ((540, 1424), 'Denys Yermak, REALTOR®', sb(23), 'mm'),
-             ((540, 1455), 'Berkshire Hathaway HomeServices Florida Network Realty', ImageFont.truetype(I + 'InterDisplay-Medium.otf', 20), 'mm')]
+             ((540, 1424), 'Denys Yermak, REALTOR®', sb(24) if plate else sb(23), 'mm'),
+             ((540, 1455), 'Berkshire Hathaway HomeServices Florida Network Realty',
+              ImageFont.truetype(I + ('InterDisplay-SemiBold.otf' if plate else 'InterDisplay-Medium.otf'), 21 if plate else 20), 'mm')]
     sh = Image.new('RGBA', (1080, 1920), (0, 0, 0, 0)); dr = ImageDraw.Draw(sh)
+    if plate:
+        wmax = max(m.textlength(aa, font=fs) + m.textlength(p, font=fn), m.textlength(items[3][1], font=items[3][2]))
+        pl = Image.new('RGBA', (1080, 1920), (0, 0, 0, 0))
+        ImageDraw.Draw(pl).rounded_rectangle((540 - wmax / 2 - 34, 1343, 540 + wmax / 2 + 34, 1478), 26, fill=(0, 0, 0, 185))
     for (px, py), t, f, an in items:
         dr.text((px, py + 4), t, font=f, fill=(0, 0, 0, 140), anchor=an)
-    im = sh.filter(ImageFilter.GaussianBlur(7)); dr = ImageDraw.Draw(im)
+    im = sh.filter(ImageFilter.GaussianBlur(7))
+    if plate:
+        pl.alpha_composite(im); im = pl
+    dr = ImageDraw.Draw(im)
     for xy, t, f, an in items:
         dr.text(xy, t, font=f, fill='#FFFFFF', anchor=an)
     os.makedirs(d, exist_ok=True); im.save(d + '/contact.png')
