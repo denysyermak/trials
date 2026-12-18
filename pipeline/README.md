@@ -24,7 +24,8 @@ Goal: Denys drops a batch of videos into the chat; Claude subtitles them and pub
 1. add_repo denysyermak/trials (push), `git clone --depth 1 https://github.com/denysyermak/trials /home/claude/trials`, register_repo_root.
 2. `pip install -q --break-system-packages faster-whisper`, then preload: `python3 -c "from faster_whisper import WhisperModel; WhisperModel('medium',device='cpu',compute_type='int8')"` (run from /tmp).
 3. `git config user.name Claude; git config user.email noreply@anthropic.com`; `git push --dry-run` to check access. `mkdir -p /home/claude/out`.
-4. Load vidIQ tools: `select:mcp__vidIQ__vidiq_video_upload,mcp__vidIQ__vidiq_instagram_publish_reel`.
+4. Load vidIQ tools: `select:mcp__vidIQ__vidiq_video_upload,mcp__vidIQ__vidiq_social_post_draft_create,mcp__vidIQ__vidiq_social_post_publish,mcp__vidIQ__vidiq_social_post_status`.
+4b. Face scoring (faces.py): `git clone -q --depth 1 -b 4.x --filter=blob:none --sparse https://github.com/opencv/opencv /home/claude/work/cvdata && git -C /home/claude/work/cvdata sparse-checkout set data/haarcascades` (branch 5.x has no haarcascades; the pip cv2 data folder is empty). Kelsie libs: Setup block of `reels-style-kelsie` section 9, then `ks.get_fonts()`.
 5. Music library: add_repo denysyermak/music (push), `git clone --depth 1 https://github.com/denysyermak/music /home/claude/music`, then `git -C /home/claude/music config user.name Claude; git -C /home/claude/music config user.email noreply@anthropic.com` (music.sh logs every used track to used.tsv and pushes it).
 
 ## Conveyor (the order of work)
@@ -63,12 +64,15 @@ Read the full text + subtitle chunks. Typical errors: риэлтор, Джекс
 3. Check: frame 0 at grid size 437x584 (a good cover by itself), 3-4 more frames in one hstack jpg (text readable, above bottom UI, not stretched), the moment still plays in the middle.
 4. Caption into NAME.caption.txt, first line into queue.tsv (`NAME<TAB>first line`).
 
-## D. Publish one
-1. `bash pipeline/push.sh NAME` -> prints raw.githubusercontent.com URL.
-2. `vidiq_video_upload(url=RAW, title=NAME)` -> videoUrl.
-3. `vidiq_instagram_publish_reel(platformAccountId, videoUrl, caption = full text of NAME.caption.txt, trialParams={graduationStrategy: MANUAL})` -> containerId.
-4. sleep ~50 s, call again with containerId only; repeat every ~20 s until PUBLISHED (takes 45-75 s).
-5. `bash pipeline/done.sh NAME PERMALINK` (removes the mp4 from the repo, appends to published.log).
+## D. Publish one (since 12/17/2026: scheduled in vidIQ, no timers needed)
+vidiq_instagram_publish_reel no longer exists (12/17/2026). The route now is a scheduled post, the same as main house Reels:
+1. Book the slot: `bash pipeline/slot.sh NAME` for the next free one, then `bash pipeline/reserve.sh "YYYY-MM-DD HH:MM" NAME "note"`.
+2. `bash pipeline/push.sh NAME` -> raw.githubusercontent.com URL; `vidiq_video_upload(url=RAW, title=NAME)` -> uploadId.
+3. `vidiq_social_post_draft_create(media=[{type: video, id: uploadId}], text = full NAME.caption.txt, destinations=[{platform: INSTAGRAM, platformAccountId: 28924267387235125, publishAt: "<slot>-05:00", trialParams: {graduationStrategy: MANUAL}}])` -> postId, revision.
+4. `vidiq_social_post_publish(postId, revision)` right away (Denys's standing rule: trials go out without asking) -> status scheduled.
+5. Remove the mp4 with a commit «scheduled NAME (...)» (NOT «cleanup NAME»: slot.sh reads cleanup commits as a publication made now), then one line in published.log: «NAME scheduled MM/DD/YYYY H:MM AM ET vidIQ post <postId>».
+6. After the slot: `vidiq_social_post_status(postId)` gives the permalink. A failed post: do not repost, tell Denys.
+Several trials can be processed and scheduled in one go, each in its own reserved slot. Checked 12/17/2026: the draft accepts trialParams together with publishAt.
 On any error: stop, do not retry automatically, tell Denys.
 
 ## E. Timer message
@@ -84,6 +88,7 @@ On any error: stop, do not retry automatically, tell Denys.
 - Without PROMPT whisper sometimes returns text with no punctuation at all.
 
 ## Log
+12/17/2026: publishing moved to scheduled vidIQ posts (step D), the old vidiq_instagram_publish_reel tool is gone; trials of one batch are scheduled into reserved slots at once.
 12/17/2026: back to 5 trial slots a day (Denys): 7:00, 9:00 AM; 5:00, 7:00, 9:00 PM (slot.sh). Main Reels now 12 PM and 8 PM.
 11/28/2026: slot reservations: pipeline/reserved.tsv, reserve.sh, `slot.sh NAME` skips slots held by other names, `slot.sh --list` shows the day. Cause: slot.sh saw only past publications, not other chats' timers, and offered 7 AM while 7 AM-3 PM were taken.
 11/27/2026: pipeline/trial.py (raw iPhone HDR clips to a full-Kelsie trial: tone map, teaser copy, live cover on frame 0, phrase captions, contact strip, CTA; usage in its header), faces.py (sharp face frames for the teaser start; needs OpenCV haarcascades cloned to /home/claude/work/cvdata), music_render.sh (library track into work/NAME/render.mp4; the old music.sh is unchanged).
