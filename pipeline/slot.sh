@@ -1,6 +1,6 @@
 #!/bin/bash
 # slot.sh [NAME]: may a trial go out now? Prints "NOW" or "NEXT <time for send_later at=...>".
-# Slots (America/New_York, Denys 11/25/2026, max 7 trials a day): 12:00 AM; 7:00, 9:00 AM; 1:00, 3:00, 5:00 PM; 10:00 PM. Main Reels 11 AM and 8 PM.
+# Slots (America/New_York, Denys 12/17/2026, max 5 trials a day): 7:00, 9:00 AM; 5:00, 7:00, 9:00 PM. Main Reels 12 PM and 8 PM.
 # A slot is usable from its start for 15 minutes, and only if no publication (any chat) in the last 50 min.
 # RESERVATIONS (11/28/2026): pipeline/reserved.tsv lists slots already taken by a timer in some chat
 # ("YYYY-MM-DD HH:MM<TAB>NAME<TAB>note"). NEXT never offers a slot reserved by another NAME.
@@ -19,7 +19,7 @@ now = datetime.now(tz)
 last = datetime.fromtimestamp(int(sys.argv[1]), tz) if sys.argv[1] else now - timedelta(days=1)
 me = sys.argv[2]
 listing = me == "--list"
-slots = [(0,0),(7,0),(9,0),(13,0),(15,0),(17,0),(22,0)]
+slots = [(7,0),(9,0),(17,0),(19,0),(21,0)]
 earliest = last + timedelta(minutes=50)
 res = {}
 p = "pipeline/reserved.tsv"
