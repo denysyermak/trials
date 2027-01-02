@@ -1,6 +1,7 @@
 #!/bin/bash
 # slot.sh [NAME]: may a trial go out now? Prints "NOW" or "NEXT <time for send_later at=...>".
 # Slots (America/New_York, Denys 12/17/2026, max 5 trials a day): 7:00, 9:00 AM; 5:00, 7:00, 9:00 PM. Main Reels 12 PM and 8 PM.
+# Weekends only since 01/02/2027 (Denys): Saturday and Sunday.
 # A slot is usable from its start for 15 minutes, and only if no publication (any chat) in the last 50 min.
 # RESERVATIONS (11/28/2026): pipeline/reserved.tsv lists slots already taken by a timer in some chat
 # ("YYYY-MM-DD HH:MM<TAB>NAME<TAB>note"). NEXT never offers a slot reserved by another NAME.
@@ -30,16 +31,18 @@ if os.path.exists(p):
             res[f[0]] = f[1:]
 def key(s): return s.strftime("%Y-%m-%d %H:%M")
 if listing:
-    for d in range(2):
+    for d in range(9):
         day = (now + timedelta(days=d)).date()
+        if day.weekday() < 5: continue
         for h, m in slots:
             s = datetime(day.year, day.month, day.day, h, m, tzinfo=tz)
             r = res.get(key(s))
             state = "past" if s + timedelta(minutes=15) <= now else ("RESERVED " + " ".join(r) if r else "free")
             print(key(s), state)
     sys.exit()
-for d in range(3):
+for d in range(30):
     day = (now + timedelta(days=d)).date()
+    if day.weekday() < 5: continue
     for h, m in slots:
         s = datetime(day.year, day.month, day.day, h, m, tzinfo=tz)
         r = res.get(key(s))

@@ -2,6 +2,17 @@
 
 Goal: Denys drops a batch of videos into the chat; Claude subtitles them and publishes each to Instagram @denys.yermak.realtor as a **trial Reel** (graduationStrategy MANUAL), in fixed time slots (7 a day, one in each slot, see «Schedule»), without asking for confirmation. Nothing goes to Facebook or TikTok.
 
+## Update 01/02/2027 (Denys; wins over older lines below)
+- Trials go out WITHOUT his confirmation («ставить без подтверждения»). Main Reels keep the project rule.
+- Only on Saturdays and Sundays, same 5 slots (7:00, 9:00 AM; 5:00, 7:00, 9:00 PM ET), max 5 a day. What does not fit goes to the next weekend. slot.sh offers weekends only.
+- Length: at most 30-40 s, teaser included (cfg `srcs` trims). Several clips he names as one video are one Reel (b-roll: `nosub`, MUTE and MUSIC_UP for mix.py).
+- Every trial gets a rubric (colour, key word) and the rubric goes into published.log. Neighbour slots get different rubrics.
+- Music check on every trial: (1) source: `M.tags(src, win=4, hop=2)` (tools-audio-analysis): foreign music in the source is muted; (2) library track not skip, not in the last 30 used; (3) gap 17 LU by numbers; (4) voice quieter than -22 LUFS is raised before mixing (volume + limiter).
+- After scheduling compare the vidIQ list with the slots (Claude does it himself), and check after every weekend day that each post came out; send him the links.
+- Speech: GigaAM through `stt.transcribe` was clearly better than whisper medium on his clips (it kept the numbers and local words). Words are corrected by a same-length token list.
+- cfg extras used: `strip_plate: true` in the car, `cta_y: 520` when his face is at y 1080, `npl: 500` for these HDR clips.
+- HOLD and ask him, do not schedule: a frame that shows him breaking a rule he talks about (speedometer over the limit, phone in hand in a school zone: F.S. 316.306). Plates of private cars at a school are blurred.
+
 ## Rules agreed with Denys
 - Trial only, MANUAL. Account platformAccountId `28924267387235125` (vidIQ, Always Allow).
 - FULL KELSIE ON EVERY TRIAL (Denys, 11/19/2026, replaces «subtitles only» and «Kelsie light»). Each trial is made as a finished main Reel, so a winner goes to the feed with one tap. Edit by skill `reels-editor` (mode «Готовое видео Дениса»): hook from the middle (a 2.5-4 s copy of the strongest moment placed at the start, the moment STAYS in the middle, section «Hook first»), Kelsie text (`reels-style-kelsie`), rubric colour, chrome key word, contact strip in the last 5 s on real estate Reels, music from denysyermak/music (`tools-music`). Videos without speech: no teaser needed if nothing stands out, but a hook line with a certain fact as before.
